@@ -20,6 +20,27 @@ import { useAuth } from '../auth/AuthContext';
 import { useReservations } from '../reservations/useReservations';
 import { useTripsList } from '../trips/useTrips';
 import { useVehicles } from '../vehicles/useVehicles';
+import type { Reservation, Trip } from '../../types/api';
+
+function getRemainingSeats(trip: Trip, reservations: Reservation[]) {
+  const stops = [...(trip.stopPoints ?? [])].sort((a, b) => a.stopOrder - b.stopOrder);
+  const occupiedSeatsBySegment = Array(Math.max(0, stops.length - 1)).fill(0) as number[];
+
+  reservations.forEach((reservation) => {
+    if (reservation.tripId !== trip.id || reservation.status !== 'CONFIRMEE') return;
+
+    const departureIndex = stops.findIndex((stop) => stop.id === reservation.departurePoint.id);
+    const arrivalIndex = stops.findIndex((stop) => stop.id === reservation.arrivalPoint.id);
+    if (departureIndex < 0 || arrivalIndex <= departureIndex) return;
+
+    for (let segment = departureIndex; segment < arrivalIndex; segment += 1) {
+      occupiedSeatsBySegment[segment] += reservation.numberOfSeats;
+    }
+  });
+
+  const maxOccupiedSeats = Math.max(0, ...occupiedSeatsBySegment);
+  return Math.max(0, trip.availableSeats - maxOccupiedSeats);
+}
 
 export function DriverOverviewPage() {
   const { user } = useAuth();
@@ -37,7 +58,10 @@ export function DriverOverviewPage() {
     const activeCount = trips.filter((t) => t.status === 'PUBLIE' || t.status === 'COMPLET').length;
     const completedCount = trips.filter((t) => t.status === 'TERMINE').length;
     const confirmedReservations = reservations.filter((r) => r.status === 'CONFIRMEE');
-    const totalAmount = confirmedReservations.reduce((sum, r) => sum + r.totalPrice, 0);
+    const totalAmount = reservations.reduce((sum, r) => sum + r.totalPrice, 0);
+    const cancelledAmount = reservations
+      .filter((r) => r.status === 'ANNULEE')
+      .reduce((sum, r) => sum + r.totalPrice, 0);
 
     return {
       publishedCount,
@@ -45,6 +69,7 @@ export function DriverOverviewPage() {
       completedCount,
       confirmedCount: confirmedReservations.length,
       totalAmount,
+      netAmount: totalAmount - cancelledAmount,
     };
   }, [trips, reservations]);
 
@@ -96,8 +121,8 @@ export function DriverOverviewPage() {
   if (tripsQuery.isLoading) {
     return (
       <div className="space-y-6">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {[0, 1, 2, 3, 4].map((i) => (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
             <Skeleton key={i} className="h-28 rounded-2xl" />
           ))}
         </div>
@@ -142,7 +167,7 @@ export function DriverOverviewPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         <Card>
           <CardContent className="p-5">
             <p className="text-xs font-medium text-[#64748B]">Trajets publiés</p>
@@ -177,11 +202,20 @@ export function DriverOverviewPage() {
         </Card>
         <Card>
           <CardContent className="p-5">
-            <p className="text-xs font-medium text-[#64748B]">Montant réservations</p>
+            <p className="text-xs font-medium text-[#64748B]">Montant total réservé</p>
             <p className="font-mono-tabular mt-2 text-2xl font-bold text-[#0F172A]">
               {formatMad(kpis.totalAmount)}
             </p>
-            <p className="mt-1 text-[11px] text-[#64748B]">Hors encaissement en ligne</p>
+            <p className="mt-1 text-[11px] text-[#64748B]">Annulations incluses</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-5">
+            <p className="text-xs font-medium text-[#64748B]">Montant net</p>
+            <p className="font-mono-tabular mt-2 text-2xl font-bold text-[#047857]">
+              {formatMad(kpis.netAmount)}
+            </p>
+            <p className="mt-1 text-[11px] text-[#64748B]">Après déduction des annulations</p>
           </CardContent>
         </Card>
       </div>
@@ -235,6 +269,7 @@ export function DriverOverviewPage() {
                 const stops = trip.stopPoints ?? [];
                 const first = stops[0];
                 const last = stops[stops.length - 1];
+                const remainingSeats = getRemainingSeats(trip, reservations);
                 return (
                   <Link
                     key={trip.id}
@@ -248,6 +283,11 @@ export function DriverOverviewPage() {
                       <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#64748B]">
                         <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                         {formatShortDate(trip.departureDate)}
+                        <span className="ml-2 inline-flex items-center gap-1.5">
+                          <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                          {remainingSeats} place{remainingSeats === 1 ? '' : 's'} restante
+                          {remainingSeats === 1 ? '' : 's'}
+                        </span>
                       </p>
                     </div>
                     <TripStatusBadge status={trip.status} />
