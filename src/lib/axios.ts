@@ -42,7 +42,7 @@ export function normalizeApiError(error: unknown): HttpApiError {
     if (!axiosErr.response) {
       return new HttpApiError(
         0,
-        'Impossible de joindre l’API GoTogether. Vérifiez que le backend est démarré et accessible.',
+        'Une erreur est survenue. Veuillez réessayer.',
       );
     }
     const status = axiosErr.response.status;
