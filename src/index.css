@@ -29,12 +29,26 @@
   font-variant-numeric: tabular-nums;
 }
 
+.hero-typewriter {
+  border-right: 2px solid currentColor;
+  animation: hero-caret 0.8s steps(2, end) infinite;
+}
+
+@keyframes hero-caret {
+  to { border-color: transparent; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .hero-typewriter {
+    animation: none;
+    border-right: 0;
   }
 }
 

@@ -1,4 +1,4 @@
-import { useState, FormEvent } from 'react';
+import { useEffect, useState, FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight,
@@ -43,6 +43,11 @@ const FAQ_ITEMS = [
   },
 ];
 
+const HERO_MESSAGES = [
+  '"Ana mzaoug fik dini nchof LMGHRIB"',
+  '"Ana mzaoug fik dini m3ak a LHBIB"',
+];
+
 export function LandingPage() {
   const navigate = useNavigate();
   const [from, setFrom] = useState('Marrakech');
@@ -50,8 +55,29 @@ export function LandingPage() {
   const [date, setDate] = useState('2026-12-10');
   const [seats, setSeats] = useState('1');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [heroMessageIndex, setHeroMessageIndex] = useState(0);
+  const [heroText, setHeroText] = useState('');
 
   const popularTripsQuery = useTripsList({ status: 'PUBLIE', page: 0, size: 3 });
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setHeroText(HERO_MESSAGES.join(' '));
+      return;
+    }
+
+    const message = HERO_MESSAGES[heroMessageIndex];
+    const timeout = window.setTimeout(() => {
+      if (heroText.length < message.length) {
+        setHeroText(message.slice(0, heroText.length + 1));
+      } else {
+        setHeroText('');
+        setHeroMessageIndex((heroMessageIndex + 1) % HERO_MESSAGES.length);
+      }
+    }, heroText.length < message.length ? 85 : 1200);
+
+    return () => window.clearTimeout(timeout);
+  }, [heroMessageIndex, heroText]);
 
   function handleSwapCities() {
     setFrom(to);
@@ -89,6 +115,9 @@ export function LandingPage() {
               >
                 Voyagez ensemble, allez plus loin.
               </h1>
+              <p className="hero-typewriter mt-4 min-h-[2.5em] text-2xl font-bold leading-tight text-[#047857] sm:text-3xl">
+                {heroText}
+              </p>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-[#64748B] sm:text-lg">
                 Trouvez un trajet, choisissez vos étapes et partagez vos frais de voyage partout au
                 Maroc.
