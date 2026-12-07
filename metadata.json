@@ -1,0 +1,6 @@
+{
+  "name": "GoTogether",
+  "description": "Plateforme de covoiturage multi-etapes au Maroc avec reservation par segment, calcul dynamique des tarifs en MAD et tableaux de bord dedies.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
